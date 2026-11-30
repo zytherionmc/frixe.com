@@ -355,10 +355,10 @@
 </div>
 
 <script>
-  const REMOTE_API_URL = 'https://ais-pre-gycac2iccelhuo7f6r26pd-186504856046.europe-west2.run.app';
-  const API_BASE = window.location.hostname.endsWith('.run.app') || window.location.hostname === 'localhost'
-    ? ''
-    : REMOTE_API_URL;
+  // AI Studio'dan Deploy ile aldiginiz herkese acik .run.app adresini asagiya yazin:
+  const REMOTE_API_URL = 'BURAYA_DEPLOY_ETTIGINIZ_RUN_APP_ADRESI';
+  const isLocalOrRunApp = window.location.hostname === 'localhost' || window.location.hostname.endsWith('.run.app');
+  const API_BASE = isLocalOrRunApp ? '' : REMOTE_API_URL.replace(/\/+$/, '');
   const STORAGE_SESSIONS = 'ygpt:html:sessions';
   const STORAGE_TPLS = 'ygpt:html:templates';
 
@@ -608,6 +608,9 @@
   }
 
   async function callApi(path, payload) {
+    if (!isLocalOrRunApp && (!API_BASE || API_BASE.includes('BURAYA_DEPLOY'))) {
+      throw new Error('Bu sayfa GitHub Pages üzerinde statik çalışıyor. Yanıt alabilmek için AI Studio sağ üstteki Deploy butonundan uygulamanızı herkese açık yayınlayıp aldığınız .run.app adresini REMOTE_API_URL alanına yazın.');
+    }
     const res = await fetch(API_BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -616,7 +619,7 @@
     const text = await res.text();
     let data = {};
     try { data = text ? JSON.parse(text) : {}; }
-    catch { throw new Error('Sunucuya bağlanılamadı (HTTP ' + res.status + '). Uygulamanın Share / Deploy üzerinden herkese açık olduğundan emin olun.'); }
+    catch { throw new Error('Sunucuya erişilemedi (HTTP ' + res.status + '). Deploy adresinin herkese açık olduğundan emin olun.'); }
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     return data;
   }
