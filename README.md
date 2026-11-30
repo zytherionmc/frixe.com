@@ -1,2 +1,3 @@
 # frixe.github.io
-Kendi Minecraft sunucunu saniyeler içinde kur
+yasirgpt ile sende bağlan hayata.
+
