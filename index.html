@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="BorgYdYVAcIVeA2vLMwr0kBLiqF4sn7BX7xbtBBZkrs" />
+  <meta name="robots" content="index, follow" />
   <meta name="description" content="YasırGPT — Sohbet, yazı araçları, kod stüdyosu ve görsel stüdyo sunan Türkçe yapay zekâ çalışma alanı." />
+  <meta property="og:title" content="YasırGPT — Yapay Zekâ Çalışma Alanı" />
+  <meta property="og:description" content="Sohbet, yazı araçları, kod stüdyosu ve görsel stüdyo sunan Türkçe yapay zekâ çalışma alanı." />
   <title>YasırGPT — Yapay Zekâ Çalışma Alanı</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -355,10 +358,9 @@
 </div>
 
 <script>
-  // AI Studio'dan Deploy ile aldiginiz herkese acik .run.app adresini asagiya yazin:
-  const REMOTE_API_URL = 'BURAYA_DEPLOY_ETTIGINIZ_RUN_APP_ADRESI';
-  const isLocalOrRunApp = window.location.hostname === 'localhost' || window.location.hostname.endsWith('.run.app');
-  const API_BASE = isLocalOrRunApp ? '' : REMOTE_API_URL.replace(/\/+$/, '');
+  const REMOTE_API_URL = 'https://ais-pre-gycac2iccelhuo7f6r26pd-186504856046.europe-west2.run.app';
+  const isHostedOnBackend = window.location.hostname === 'localhost' || window.location.hostname.endsWith('.run.app');
+  const API_BASE = isHostedOnBackend ? '' : REMOTE_API_URL.replace(/\/+$/, '');
   const STORAGE_SESSIONS = 'ygpt:html:sessions';
   const STORAGE_TPLS = 'ygpt:html:templates';
 
@@ -608,18 +610,24 @@
   }
 
   async function callApi(path, payload) {
-    if (!isLocalOrRunApp && (!API_BASE || API_BASE.includes('BURAYA_DEPLOY'))) {
-      throw new Error('Bu sayfa GitHub Pages üzerinde statik çalışıyor. Yanıt alabilmek için AI Studio sağ üstteki Deploy butonundan uygulamanızı herkese açık yayınlayıp aldığınız .run.app adresini REMOTE_API_URL alanına yazın.');
+    let res;
+    try {
+      res = await fetch(API_BASE + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      throw new Error('GitHub Pages statik barındırma olduğu için arka uç sunucusuna bağlanılamadı. AI Studio sağ üstten Deploy (Herkese Açık) ile yayınladığınız .run.app adresini REMOTE_API_URL içine yazın.');
     }
-    const res = await fetch(API_BASE + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const contentType = res.headers.get('content-type') || '';
     const text = await res.text();
+    if (!contentType.includes('application/json') && text.trim().startsWith('<')) {
+      throw new Error('Sunucu yerine HTML sayfası döndü (HTTP ' + res.status + '). GitHub Pages statiktir; REMOTE_API_URL değerini herkese açık Cloud Run Deploy adresinizle güncelleyin.');
+    }
     let data = {};
     try { data = text ? JSON.parse(text) : {}; }
-    catch { throw new Error('Sunucuya erişilemedi (HTTP ' + res.status + '). Deploy adresinin herkese açık olduğundan emin olun.'); }
+    catch { throw new Error('Sunucudan beklenmeyen bir yanıt alındı (HTTP ' + res.status + ').'); }
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     return data;
   }
